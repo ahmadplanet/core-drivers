@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Core Drivers Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Inter', system_ui, sans-serif; }
+        input[type="range"] {
+            accent-color: #6366f1;
+            height: 12px;
+            border-radius: 9999px;
+        }
+        .value-display {
+            font-size: 2rem;
+            font-weight: 700;
+            min-width: 80px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen">
+
+<div class="max-w-4xl mx-auto p-8">
+
+    <div class="text-center mb-12">
+        <h1 class="text-5xl font-bold">Core Drivers Test</h1>
+        <p class="mt-4 text-xl text-slate-600 dark:text-slate-400">85 statements • Rate how strongly each describes you</p>
+        <p class="text-sm text-slate-500 mt-6">0% = Does not describe me at all • 100% = Describes me very strongly</p>
+    </div>
+
+    <div id="questions-container" class="space-y-12"></div>
+
+    <div class="flex justify-center mt-20">
+        <button onclick="submitTest()" 
+                class="px-20 py-8 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-3xl rounded-3xl shadow-2xl transition-all">
+            Finish Test &amp; See My Core Drivers
+        </button>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results-screen" class="hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-14">
+
+            <div class="text-center mb-12">
+                <h2 class="text-5xl font-bold">Your Core Drivers</h2>
+                <p class="text-slate-500 dark:text-slate-400 mt-4">Ranked from least to most dominant with percentages</p>
+            </div>
+
+            <div id="results-list" class="space-y-8"></div>
+
+            <div class="flex justify-center gap-6 mt-16">
+                <button onclick="copyResults()" class="px-12 py-6 bg-slate-100 dark:bg-slate-800 rounded-3xl font-medium text-xl">📋 Copy Results</button>
+                <button onclick="saveAsImage()" class="px-12 py-6 bg-indigo-600 text-white rounded-3xl font-medium text-xl">📸 Save Image</button>
+            </div>
+
+            <div class="text-center mt-12">
+                <button onclick="restartTest()" class="underline text-slate-500">Retake Test</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 17 Core Drivers with 5 questions each = 85 questions
+const drivers = {
+    1: { name: "Power / Control", questions: [
+        "I feel the need to be in charge of situations and outcomes.",
+        "I dislike feeling powerless or controlled by others.",
+        "I enjoy having authority and influence over decisions.",
+        "I become frustrated when I cannot control what happens.",
+        "I want to have a significant impact on events around me."
+    ]},
+    2: { name: "Love / Connection", questions: [
+        "I deeply crave close, meaningful relationships.",
+        "I fear being rejected or abandoned by people I care about.",
+        "I feel happiest when I am loved and emotionally connected.",
+        "I often put others' needs before my own to maintain bonds.",
+        "I need to feel that I belong to someone or a group."
+    ]},
+    3: { name: "Meaning / Purpose", questions: [
+        "I need to feel that my life has deeper significance.",
+        "I fear living a life that feels pointless or empty.",
+        "I am driven by a sense of mission or calling.",
+        "I often ask myself why I am here.",
+        "I want my existence to contribute something meaningful."
+    ]},
+    4: { name: "Security / Stability", questions: [
+        "I prioritize feeling safe and secure in life.",
+        "I fear chaos, uncertainty, and sudden change.",
+        "I like having predictable routines and structure.",
+        "I plan carefully to avoid risks and surprises.",
+        "I feel anxious when my environment feels unstable."
+    ]},
+    5: { name: "Recognition / Status", questions: [
+        "I want to be seen, valued, and respected by others.",
+        "I fear being invisible or insignificant.",
+        "I am motivated by achievement and external validation.",
+        "I care about my reputation and how others perceive me.",
+        "I enjoy being admired for my accomplishments."
+    ]},
+    6: { name: "Truth / Understanding", questions: [
+        "I have a strong need to understand how things really work.",
+        "I fear being deceived or living in ignorance.",
+        "I enjoy uncovering hidden truths and patterns.",
+        "I am naturally skeptical and question assumptions.",
+        "I value knowledge and intellectual clarity."
+    ]},
+    7: { name: "Mastery / Competence", questions: [
+        "I am driven to become highly skilled and capable.",
+        "I fear incompetence or being seen as unskilled.",
+        "I enjoy the process of deliberate practice and improvement.",
+        "I set high standards for my own performance.",
+        "I feel proud when I master a difficult skill."
+    ]},
+    8: { name: "Freedom / Autonomy", questions: [
+        "I need to feel free to make my own choices.",
+        "I fear being controlled or restricted.",
+        "I resist rules and authority that limit my independence.",
+        "I value personal liberty above almost everything.",
+        "I dislike obligations that constrain my freedom."
+    ]},
+    9: { name: "Justice / Fairness", questions: [
+        "I have a strong sense of right and wrong.",
+        "I cannot tolerate injustice or unfair treatment.",
+        "I feel compelled to speak up when something is wrong.",
+        "I value equality and moral balance.",
+        "I get angry when people are treated unfairly."
+    ]},
+    10: { name: "Identity / Self-Expression", questions: [
+        "I need to express who I truly am.",
+        "I fear losing my sense of self or being inauthentic.",
+        "I value uniqueness and individuality.",
+        "I want to be seen and accepted for who I really am.",
+        "I dislike pretending to be someone I'm not."
+    ]},
+    11: { name: "Stimulation / Excitement", questions: [
+        "I crave novelty, thrill, and intense experiences.",
+        "I fear boredom and monotony.",
+        "I seek out adventure and new sensations.",
+        "I get restless when life becomes too routine.",
+        "I enjoy taking risks for the sake of excitement."
+    ]},
+    12: { name: "Contribution / Service", questions: [
+        "I feel driven to help others and make a positive impact.",
+        "I fear being useless or having no positive effect.",
+        "I find meaning in serving or contributing to something bigger.",
+        "I enjoy supporting and helping people.",
+        "I want my life to benefit others in a tangible way."
+    ]},
+    13: { name: "Order / Structure", questions: [
+        "I need clarity, organization, and structure in my life.",
+        "I feel anxious when things are chaotic or disorganized.",
+        "I like to create systems and put things in order.",
+        "I prefer predictable environments and routines.",
+        "I dislike ambiguity and prefer clear rules."
+    ]},
+    14: { name: "Legacy / Immortality", questions: [
+        "I want to leave something meaningful behind.",
+        "I fear being forgotten or having no lasting impact.",
+        "I think about how my actions will affect the future.",
+        "I am motivated to build things that outlast me.",
+        "I want my life to matter beyond my own lifetime."
+    ]},
+    15: { name: "Inner Peace / Emotional Stability", questions: [
+        "I prioritize feeling calm and emotionally balanced.",
+        "I fear inner turmoil, anxiety, or emotional chaos.",
+        "I actively avoid stressful or high-conflict situations.",
+        "I seek environments and practices that bring me peace.",
+        "I value mental clarity and emotional regulation."
+    ]},
+    16: { name: "Self-Worth / Personal Value", questions: [
+        "I need to feel inherently valuable and worthy.",
+        "I fear being worthless, inadequate, or shameful.",
+        "I often seek validation to feel good about myself.",
+        "I can be very self-critical when I feel unworthy.",
+        "I want to prove my worth through achievements or character."
+    ]},
+    17: { name: "Control of Self (Self-Mastery)", questions: [
+        "I strive to have full control over my impulses and emotions.",
+        "I fear losing control of myself or my behavior.",
+        "I practice discipline and self-restraint regularly.",
+        "I dislike feeling ruled by my desires or emotions.",
+        "I work on developing strong willpower and self-control."
+    ]}
+};
+
+let userAnswers = new Array(85).fill(50);
+
+function renderQuestions() {
+    const container = document.getElementById('questions-container');
+    let html = '';
+    let qNum = 1;
+
+    Object.keys(drivers).forEach(driverKey => {
+        const driver = drivers[driverKey];
+        driver.questions.forEach(statement => {
+            const id = `q${qNum-1}`;
+            html += `
+                <div class="question-card bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-3xl p-10">
+                    <div class="flex items-start gap-6 mb-8">
+                        <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 rounded-2xl flex items-center justify-center font-bold text-xl">${qNum}</div>
+                        <div class="flex-1 text-slate-700 dark:text-slate-200 text-lg leading-relaxed">${statement}</div>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <input type="range" id="${id}" min="0" max="100" value="50" 
+                               oninput="updateValue(this, ${qNum-1})" class="w-full mb-4">
+                        <div class="flex justify-between w-full text-sm text-slate-400">
+                            <span>0% - Not at all</span>
+                            <span id="${id}-val" class="font-bold text-indigo-600 dark:text-indigo-400 text-2xl">50%</span>
+                            <span>100% - Very much</span>
+                        </div>
+                    </div>
+                </div>`;
+            qNum++;
+        });
+    });
+
+    container.innerHTML = html;
+}
+
+function updateValue(slider, index) {
+    document.getElementById(slider.id + '-val').textContent = slider.value + '%';
+    userAnswers[index] = parseInt(slider.value);
+}
+
+function submitTest() {
+    document.getElementById('questions-container').classList.add('hidden');
+    document.querySelector('button[onclick="submitTest()"]').classList.add('hidden');
+    document.getElementById('results-screen').classList.remove('hidden');
+    showResults();
+}
+
+function calculateScores() {
+    const scores = {};
+    Object.keys(drivers).forEach(key => scores[key] = 0);
+
+    let qIndex = 0;
+    Object.keys(drivers).forEach(key => {
+        drivers[key].questions.forEach(() => {
+            scores[key] += userAnswers[qIndex];
+            qIndex++;
+        });
+    });
+
+    Object.keys(scores).forEach(key => {
+        scores[key] = Math.round((scores[key] / 500) * 100); // 5 questions * 100 max
+    });
+
+    return scores;
+}
+
+function showResults() {
+    const scores = calculateScores();
+    const sortedDrivers = Object.keys(scores).sort((a, b) => scores[a] - scores[b]);
+
+    const container = document.getElementById('results-list');
+    container.innerHTML = '';
+
+    sortedDrivers.forEach(key => {
+        const perc = scores[key];
+        const driverName = drivers[key].name;
+
+        const div = document.createElement('div');
+        div.className = "flex items-center gap-8 p-8 bg-slate-50 dark:bg-slate-800 rounded-3xl";
+        div.innerHTML = `
+            <div class="w-64 text-2xl font-semibold">${driverName}</div>
+            <div class="flex-1">
+                <div class="h-7 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-indigo-500 to-violet-500" style="width: ${perc}%"></div>
+                </div>
+            </div>
+            <div class="text-right font-bold text-6xl">${perc}<span class="text-2xl align-super font-normal">%</span></div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function copyResults() {
+    const scores = calculateScores();
+    const sorted = Object.keys(scores).sort((a, b) => scores[a] - scores[b]);
+    let text = "My Core Drivers Ranked (least to most dominant):\n\n";
+    sorted.forEach(key => {
+        text += `${drivers[key].name}: ${scores[key]}%\n`;
+    });
+    navigator.clipboard.writeText(text).then(() => alert("Results copied!"));
+}
+
+function saveAsImage() {
+    const resultsDiv = document.getElementById('results-screen');
+    html2canvas(resultsDiv, {scale: 2}).then(canvas => {
+        const a = document.createElement('a');
+        a.download = 'core-drivers-results.png';
+        a.href = canvas.toDataURL();
+        a.click();
+    });
+}
+
+function restartTest() {
+    location.reload();
+}
+
+// Initialize
+renderQuestions();
+</script>
+
+</body>
+</html>
